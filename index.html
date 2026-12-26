@@ -458,7 +458,7 @@
 
   /* ---------- 主循环 ---------- */
   let t = 0;
-  let lastBurst = -9999;
+  let lastBurst = 0;   // 首次爆散推迟到约 10 秒，保证首屏先成型
 
   function frame(now) {
     t++;
