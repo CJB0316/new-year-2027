@@ -81,11 +81,85 @@
     user-select: none;
   }
   @keyframes fadein { to { opacity: .92; } }
+
+  /* 红灯笼 */
+  .lantern {
+    position: fixed;
+    top: 0;
+    z-index: 2;
+    width: 74px;
+    pointer-events: none;
+    transform-origin: 50% 0%;
+    animation: sway 6.6s ease-in-out infinite alternate;
+  }
+  .lantern.left { left: 5vw; }
+  .lantern.right { right: 5vw; animation-duration: 7.9s; animation-delay: -2.4s; }
+  .lantern .rope {
+    display: block;
+    width: 2px;
+    height: 46px;
+    margin: 0 auto;
+    background: linear-gradient(180deg, rgba(210,52,42,.85), rgba(120,22,16,.45));
+  }
+  .lantern .ball {
+    position: relative;
+    width: 74px;
+    height: 62px;
+    border-radius: 50% / 46%;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,200,130,.20) 0 1px, rgba(0,0,0,0) 1px 9px),
+      radial-gradient(ellipse at 38% 30%, #ff7d5f 0%, #ea3520 40%, #a9140d 78%, #6b0a06 100%);
+    box-shadow:
+      0 0 26px 8px rgba(255,58,28,.42),
+      0 0 68px 22px rgba(255,40,18,.20),
+      inset 0 -8px 18px rgba(80,0,0,.55),
+      inset 0 8px 16px rgba(255,158,120,.32);
+    animation: glow 3.4s ease-in-out infinite alternate;
+  }
+  .lantern .ball::before,
+  .lantern .ball::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    width: 26px;
+    height: 9px;
+    transform: translateX(-50%);
+    border-radius: 3px;
+    background: linear-gradient(180deg, #ffe8a8, #d99a2a 60%, #8a5c12);
+    box-shadow: 0 0 10px rgba(255,190,90,.6);
+  }
+  .lantern .ball::before { top: -5px; }
+  .lantern .ball::after { bottom: -5px; }
+  .lantern .tassel {
+    display: block;
+    width: 5px;
+    height: 30px;
+    margin: 8px auto 0;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #ffce6a, #e6a12a 55%, #b5771a);
+    box-shadow: 0 0 12px rgba(255,180,70,.55);
+    animation: sway2 3.2s ease-in-out infinite alternate;
+  }
+  @keyframes sway { from { transform: rotate(-3.2deg); } to { transform: rotate(3.2deg); } }
+  @keyframes sway2 { from { transform: translateX(-2px); } to { transform: translateX(2px); } }
+  @keyframes glow { from { filter: brightness(.9); } to { filter: brightness(1.14); } }
+
+  @media (max-width: 640px) {
+    .lantern { width: 54px; }
+    .lantern .rope { height: 30px; }
+    .lantern .ball { width: 54px; height: 46px; }
+    .lantern .ball::before, .lantern .ball::after { width: 19px; height: 7px; }
+    .lantern .tassel { height: 22px; margin-top: 6px; }
+    .lantern.left { left: 2vw; }
+    .lantern.right { right: 2vw; }
+  }
 </style>
 </head>
 <body>
 <canvas id="bg"></canvas>
 <canvas id="fg"></canvas>
+<div class="lantern left"><i class="rope"></i><div class="ball"></div><i class="tassel"></i></div>
+<div class="lantern right"><i class="rope"></i><div class="ball"></div><i class="tassel"></i></div>
 <div id="vig"></div>
 <div id="foot">2027 · 新 的 一 年 · 万 事 顺 遂</div>
 
@@ -187,6 +261,7 @@
       const r = 300 + Math.random() * Math.max(W, H) * 0.62;
       const z = rand(0.6, 1.4);          // 景深：小=远，大=近
       const f = 0.955 + 0.09 * ((z - 0.6) / 0.8);
+      const isRed = Math.random() < 0.30; // 红金交织
       motes.push({
         x: W / 2 + Math.cos(a) * r,
         y: mainCy + Math.sin(a) * r,
@@ -196,8 +271,8 @@
         ty: mainCy + p[1] * f,
         by: mainCy,
         z: z,
-        hue: 38 + Math.random() * 18,
-        light: 46 + 30 * z,
+        hue: isRed ? rand(350, 358) : 38 + Math.random() * 18,
+        light: isRed ? 47 + 22 * z : 46 + 30 * z,
         size: 0.85 + 0.95 * z,
         k: 0.012 + Math.random() * 0.014,
         ph: Math.random() * Math.PI * 2
@@ -256,7 +331,8 @@
   function autoFire(now) {
     if (now < nextLaunch) return;
     nextLaunch = now + 480 + Math.random() * 900;
-    launch(W * (0.1 + Math.random() * 0.8), H * (0.1 + Math.random() * 0.4), Math.random() * 360);
+    const hue = Math.random() < 0.5 ? rand(350, 366) : Math.random() * 360;
+    launch(W * (0.1 + Math.random() * 0.8), H * (0.1 + Math.random() * 0.4), hue);
   }
 
   /* ---------- 流星 ---------- */
@@ -536,7 +612,7 @@
   addEventListener('pointerdown', function (e) {
     mouse.x = e.clientX;
     mouse.y = e.clientY;
-    explode(e.clientX, e.clientY, Math.random() * 360);
+    explode(e.clientX, e.clientY, Math.random() < 0.5 ? rand(350, 366) : Math.random() * 360);
   });
 
   /* ---------- 尺寸变化 ---------- */
@@ -553,7 +629,7 @@
   fitAll();
   buildScene();
   requestAnimationFrame(frame);
-  setTimeout(function () { launch(W / 2, H * 0.3, 45); }, 260);
+  setTimeout(function () { launch(W / 2, H * 0.3, 2); }, 260);
 })();
 </script>
 </body>
