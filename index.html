@@ -208,11 +208,11 @@
     color: rgba(255,224,178,.86);
     text-shadow: 0 0 12px rgba(255,180,90,.45);
     opacity: 0;
-    animation: hintIn 1.2s 2.6s ease forwards;
     pointer-events: none;
     user-select: none;
   }
-  @keyframes hintIn { to { opacity: .8; } }
+  #hint.show { animation: hintIn 1.4s ease forwards; }
+  @keyframes hintIn { to { opacity: .88; } }
 
   /* ---------- 跨年倒计时 ---------- */
   #cd {
@@ -774,6 +774,22 @@
 
   let zeroDone = false;
   let lastBig = null;
+  let gateOpen = false;   // 惊喜开关：倒计时结束后才开启
+
+  function openSurprise() {
+    if (gateOpen) return;
+    gateOpen = true;
+
+    const hintEl = document.getElementById('hint');
+    setTimeout(function () { hintEl.classList.add('show'); }, 5200);   // 先让 2027 亮相
+
+    setTimeout(function () { tickFlash(); }, 1500);
+    setTimeout(function () {
+      setInterval(tickFlash, 3600);
+      setInterval(spawnDan, 1300);
+      spawnDan();
+    }, 2600);
+  }
 
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
@@ -804,6 +820,9 @@
       nyEl.style.transform = 'scale(.5)';
       nyEl.style.opacity = '.92';
     }, 8600);
+
+    // 倒计时结束后才解锁惊喜
+    setTimeout(openSurprise, 900);
   }
 
   function tickCountdown() {
@@ -1008,7 +1027,7 @@
     mouse.y = e.clientY;
     explode(e.clientX, e.clientY, Math.random() < 0.5 ? rand(350, 366) : Math.random() * 360);
     const now = Date.now();
-    if (now - lastTap < 340 && Math.abs(e.clientX - lastX) < 70 && Math.abs(e.clientY - lastY) < 70) {
+    if (gateOpen && now - lastTap < 340 && Math.abs(e.clientX - lastX) < 70 && Math.abs(e.clientY - lastY) < 70) {
       popHearts(e.clientX, e.clientY);
     }
     lastTap = now;
@@ -1032,11 +1051,7 @@
   requestAnimationFrame(frame);
   setTimeout(function () { launch(W / 2, H * 0.3, 2); }, 260);
 
-  /* 抖音风：快闪祝福句 + 滚动弹幕 */
-  setTimeout(tickFlash, 1500);
-  setInterval(tickFlash, 3600);
-  setTimeout(spawnDan, 900);
-  setInterval(spawnDan, 1300);
+  /* 抖音风惊喜（快闪/弹幕/双击爱心）不随页面加载，零点后才开启：见 gateOpen() */
 })();
 </script>
 </body>
