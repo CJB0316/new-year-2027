@@ -153,6 +153,66 @@
     .lantern.left { left: 2vw; }
     .lantern.right { right: 2vw; }
   }
+  /* 快闪祝福短句 */
+  #flash {
+    position: fixed;
+    left: 0; right: 0;
+    top: 14vh;
+    z-index: 5;
+    text-align: center;
+    font-size: 21px;
+    letter-spacing: 8px;
+    color: #fff7e2;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(.82);
+    transition: opacity .55s ease, transform .55s cubic-bezier(.2,1.6,.4,1);
+    text-shadow: 0 0 12px rgba(255,180,70,.9), 0 0 34px rgba(255,80,60,.5);
+    user-select: none;
+  }
+  #flash.on { opacity: .96; transform: scale(1); }
+
+  /* 滚动弹幕 */
+  .dan {
+    position: fixed;
+    left: 100%;
+    z-index: 5;
+    white-space: nowrap;
+    pointer-events: none;
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: #ffe9b8;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255,140,60,.10);
+    border: 1px solid rgba(255,190,90,.24);
+    box-shadow: 0 0 12px rgba(255,120,60,.18);
+    animation-name: danmove;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+  }
+  @keyframes danmove {
+    from { transform: translateX(0); }
+    to   { transform: translateX(calc(-100vw - 120%)); }
+  }
+
+  /* 互动提示 */
+  #hint {
+    position: fixed;
+    left: 0; right: 0;
+    bottom: 3.0vh;
+    z-index: 5;
+    text-align: center;
+    font-size: 12.5px;
+    letter-spacing: 5px;
+    color: rgba(255,224,178,.86);
+    text-shadow: 0 0 12px rgba(255,180,90,.45);
+    opacity: 0;
+    animation: hintIn 1.2s 2.6s ease forwards;
+    pointer-events: none;
+    user-select: none;
+  }
+  @keyframes hintIn { to { opacity: .8; } }
 </style>
 </head>
 <body>
@@ -162,6 +222,8 @@
 <div class="lantern right"><i class="rope"></i><div class="ball"></div><i class="tassel"></i></div>
 <div id="vig"></div>
 <div id="foot">2027 · 新 的 一 年 · 万 事 顺 遂</div>
+<div id="flash"></div>
+<div id="hint">双击屏幕有惊喜</div>
 
 <script>
 (function () {
@@ -185,6 +247,18 @@
   const flashes = [];          // 爆炸闪光
   const meteors = [];          // 流星
   const golds = [];            // 金箔
+  const hearts = [];           // 双击爱心（抖音同款）
+
+  /* ---------- 抖音风文案池 ---------- */
+  const BARRAGE = [
+    '新年快乐', '万事顺遂', '前程似锦', '岁岁平安',
+    '好运连连', '所求皆如愿', '平安喜乐', '一路生花',
+    '心想事成', '诸事顺遂', '笑口常开', '未来可期'
+  ];
+  const FLASHES = [
+    '新 年 快 乐', '平 安 喜 乐', '所 求 皆 愿',
+    '一 路 生 花', '未 来 可 期', '万 事 胜 意'
+  ];
 
   const mouse = { x: 0, y: 0, active: false };
 
@@ -456,6 +530,82 @@
     fctx.restore();
   }
 
+  /* ---------- 双击爱心（抖音同款） ---------- */
+  function heartPath(g, x, y, s) {
+    g.beginPath();
+    g.moveTo(x, y + s);
+    g.bezierCurveTo(x - s * 1.35, y - s * 0.4, x - s * 0.55, y - s * 1.25, x, y - s * 0.42);
+    g.bezierCurveTo(x + s * 0.55, y - s * 1.25, x + s * 1.35, y - s * 0.4, x, y + s);
+    g.closePath();
+  }
+
+  function popHearts(x, y) {
+    const n = 5 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) {
+      hearts.push({
+        x: x + rand(-18, 18),
+        y: y + rand(-12, 12),
+        vx: rand(-0.9, 0.9),
+        vy: rand(-3.0, -1.5),
+        s: rand(9, 20),
+        ph: Math.random() * Math.PI * 2,
+        life: 1,
+        decay: rand(0.006, 0.013)
+      });
+    }
+  }
+
+  function drawHearts(now) {
+    for (let i = hearts.length - 1; i >= 0; i--) {
+      const h = hearts[i];
+      h.x += h.vx + Math.sin(now * 0.03 + h.ph) * 0.6;
+      h.y += h.vy;
+      h.vy *= 0.995;
+      h.life -= h.decay;
+      if (h.life <= 0) { hearts.splice(i, 1); continue; }
+      const sc = h.s * (0.68 + 0.32 * h.life);
+      fctx.save();
+      fctx.translate(h.x, h.y);
+      fctx.rotate(Math.sin(now * 0.025 + h.ph) * 0.16);
+      const grd = fctx.createLinearGradient(0, -sc, 0, sc);
+      grd.addColorStop(0, 'rgba(255,115,155,' + h.life + ')');
+      grd.addColorStop(1, 'rgba(255,35,80,' + h.life + ')');
+      fctx.fillStyle = grd;
+      fctx.shadowColor = 'rgba(255,60,110,' + (0.85 * h.life) + ')';
+      fctx.shadowBlur = 16;
+      heartPath(fctx, 0, 0, sc);
+      fctx.fill();
+      fctx.restore();
+    }
+  }
+
+  /* ---------- 滚动弹幕 ---------- */
+  function spawnDan() {
+    const d = document.createElement('div');
+    d.className = 'dan';
+    d.textContent = BARRAGE[Math.floor(Math.random() * BARRAGE.length)];
+    d.style.top = (70 + Math.random() * 14).toFixed(1) + 'vh';
+    d.style.fontSize = (11 + Math.random() * 3.5).toFixed(1) + 'px';
+    d.style.opacity = (0.42 + Math.random() * 0.35).toFixed(2);
+    d.style.animationDuration = (7.5 + Math.random() * 4.5).toFixed(2) + 's';
+    document.body.appendChild(d);
+    setTimeout(function () {
+      if (d.parentNode) d.parentNode.removeChild(d);
+    }, 13000);
+  }
+
+  /* ---------- 快闪祝福句 ---------- */
+  const flashEl = document.getElementById('flash');
+  let flashIdx = 0;
+  function tickFlash() {
+    flashEl.classList.remove('on');
+    setTimeout(function () {
+      flashEl.textContent = FLASHES[flashIdx % FLASHES.length];
+      flashIdx++;
+      flashEl.classList.add('on');
+    }, 480);
+  }
+
   /* ---------- 主循环 ---------- */
   let t = 0;
   let lastBurst = 0;   // 首次爆散推迟到约 10 秒，保证首屏先成型
@@ -599,6 +749,9 @@
       fctx.fillRect(g.x, g.y, g.size, g.size);
     }
 
+    // 双击爱心
+    drawHearts(t);
+
     requestAnimationFrame(frame);
   }
 
@@ -609,10 +762,18 @@
     mouse.active = true;
   });
   addEventListener('pointerleave', function () { mouse.active = false; });
+  let lastTap = 0, lastX = -999, lastY = -999;
   addEventListener('pointerdown', function (e) {
     mouse.x = e.clientX;
     mouse.y = e.clientY;
     explode(e.clientX, e.clientY, Math.random() < 0.5 ? rand(350, 366) : Math.random() * 360);
+    const now = Date.now();
+    if (now - lastTap < 340 && Math.abs(e.clientX - lastX) < 70 && Math.abs(e.clientY - lastY) < 70) {
+      popHearts(e.clientX, e.clientY);
+    }
+    lastTap = now;
+    lastX = e.clientX;
+    lastY = e.clientY;
   });
 
   /* ---------- 尺寸变化 ---------- */
@@ -630,6 +791,12 @@
   buildScene();
   requestAnimationFrame(frame);
   setTimeout(function () { launch(W / 2, H * 0.3, 2); }, 260);
+
+  /* 抖音风：快闪祝福句 + 滚动弹幕 */
+  setTimeout(tickFlash, 1500);
+  setInterval(tickFlash, 3600);
+  setTimeout(spawnDan, 900);
+  setInterval(spawnDan, 1300);
 })();
 </script>
 </body>
