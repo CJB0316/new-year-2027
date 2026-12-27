@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>元旦快乐 · 吴芷燕</title>
+<title>2027 · 跨年</title>
 <style>
   * { box-sizing: border-box; }
   html, body {
@@ -775,6 +775,16 @@
   let zeroDone = false;
   let lastBig = null;
   let gateOpen = false;   // 惊喜开关：倒计时结束后才开启
+  let titleOn = false;    // 主标题「元旦快乐」：零点揭晓前不渲染
+  let titleAlpha = 0;
+
+  function revealTitle() {
+    if (titleOn) return;
+    titleOn = true;
+    titleAlpha = 0;
+    lastBurst = t;                       // 重新计时，避免刚成型就爆散
+    document.title = '元旦快乐 · 吴芷燕';
+  }
 
   function openSurprise() {
     if (gateOpen) return;
@@ -820,6 +830,13 @@
       nyEl.style.transform = 'scale(.5)';
       nyEl.style.opacity = '.92';
     }, 8600);
+
+    // 让位：零点大字退成浅水印后完全淡出，再把中心交给「元旦快乐」
+    setTimeout(function () {
+      nyEl.style.opacity = '0';
+      nyEl.style.transform = 'scale(.32)';
+    }, 9800);
+    setTimeout(revealTitle, 10600);
 
     // 倒计时结束后才解锁惊喜
     setTimeout(openSurprise, 900);
@@ -948,6 +965,10 @@
     fctx.clearRect(0, 0, W, H);
     fctx.globalCompositeOperation = 'lighter';
 
+    // 主标题「元旦快乐」：零点揭晓前不渲染，揭晓后从远处飞入并渐显
+    if (titleOn) {
+    titleAlpha = Math.min(1, titleAlpha + 0.028);
+
     // 周期性爆散重组
     if (t - lastBurst > BURST_PERIOD) {
       lastBurst = t;
@@ -990,8 +1011,9 @@
       m.y += m.vy;
 
       const flick = 0.7 + 0.3 * Math.sin(t * 0.055 + m.ph);
-      fctx.fillStyle = 'hsla(' + m.hue + ',100%,' + m.light + '%,' + (flick * (0.75 + 0.25 * m.z)) + ')';
+      fctx.fillStyle = 'hsla(' + m.hue + ',100%,' + m.light + '%,' + (flick * (0.75 + 0.25 * m.z) * titleAlpha) + ')';
       fctx.fillRect(m.x, m.y, m.size, m.size);
+    }
     }
 
     // 姓名
